@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>SAVE#WORK 병원영업관리</title>
+<title>SAVE#WORK 세이브 병원관리</title>
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
@@ -237,6 +237,16 @@ legend{font-weight:700;font-size:13px;padding:0 6px;color:var(--accent)}
 </style>
 <style>
 /* v2 additions: funnel, board, activity timeline, contacts, vendor badges */
+.dtool{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.dtool b{font-size:15px}.dtool .fld{max-width:220px}
+.pchk{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);margin-left:auto;cursor:pointer;white-space:nowrap}.sec-head .grow+.count+.pchk,.sec-head .grow~.pchk{margin-left:8px}
+.dist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media (max-width:1100px){.dist{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:560px){.dist{grid-template-columns:minmax(0,1fr)}}
+.dist{align-items:start}.mini-t td,.mini-t th{padding:5px 8px}.mini-t td:first-child{white-space:nowrap}.mini-t .muted{color:var(--muted)}.barc{width:30%;min-width:60px}.barc i{display:block;height:8px;border-radius:4px;background:var(--accent);min-width:2px}
+table.wk td{text-align:center;font-size:12.5px;white-space:nowrap}table.wk td.nm,table.wk td.note{text-align:left}table.wk td.gap{background:var(--warn-bg);color:var(--warn);font-size:11.5px}table.wk td.sat{color:var(--muted)}
+.optbl td{font-size:12.5px}.nw{white-space:nowrap}.warnt{color:var(--warn)}td.c{text-align:center}
+.conf{display:inline-block;min-width:22px;text-align:center;font:600 12px var(--f-mono);padding:1px 6px;border-radius:4px;border:1px solid var(--line-strong)}
+.conf.cS{background:var(--ok);color:#fff;border-color:transparent}.conf.cA{background:var(--ok-bg);color:var(--ok)}.conf.cB{background:var(--accent-weak);color:var(--accent)}.conf.cC{background:var(--warn-bg);color:var(--warn)}.conf.cD{color:var(--muted)}
+#plSide button[aria-pressed="true"]{outline:2px solid var(--accent)}
 .funnel{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
 .fn{position:relative;padding:12px 14px 12px;border-right:1px solid var(--line);text-align:left;background:none;border-top:0;border-bottom:0;border-left:0;display:flex;flex-direction:column;gap:2px;min-width:0}
 .fn:last-child{border-right:0}
@@ -342,13 +352,14 @@ legend{font-weight:700;font-size:13px;padding:0 6px;color:var(--accent)}
 <header class="bar">
   <div class="bar-in">
     <div class="brand">
-      <b>SAVE<span>#</span>WORK 병원영업관리</b>
-      <small>보험금 청구부스 병원 영업 · 전국 정형·신경외과 입원실 병원 (심평원 2026.6)</small>
+      <b>SAVE<span>#</span>WORK 세이브 병원관리</b>
+      <small>당사 운영병원 · 신규 영업 통합 관리 · 전국 정형·신경외과 입원실 병원(심평원 2026.6) + 직접 등록 병원</small>
       <span class="sync"><i class="dot" id="syncDot"></i><span id="syncTxt">연결 중…</span></span>
       <span class="who" id="whoBox" hidden><b id="whoName"></b><span class="role" id="whoRole"></span><button class="btn ghost sm" id="logout" type="button">로그아웃</button></span>
     </div>
     <nav class="tabs" aria-label="화면 전환">
-      <a href="#dashboard" data-v="dashboard">현황판</a>
+      <a href="#ops" data-v="ops">운영병원</a>
+      <a href="#dashboard" data-v="dashboard">영업진행</a>
       <a href="#list" data-v="list">병원 목록·입력</a>
       <a href="#report" data-v="report">보고서</a>
       <a href="#users" data-v="users" id="tabUsers" hidden>계정 관리</a>
@@ -359,35 +370,67 @@ legend{font-weight:700;font-size:13px;padding:0 6px;color:var(--accent)}
 <main>
   <div id="banner"></div>
 
+  <!-- OPS -->
+  <section class="view" id="v-ops">
+    <div class="dtool"><b>운영병원 대시보드</b><input type="search" class="fld" id="opQ" placeholder="병원·근무자·EMR·특이사항 검색" aria-label="운영병원 검색"><select class="fld" id="opRg" aria-label="지역"></select><select class="fld" id="opBill" aria-label="청구형식"></select><span class="grow"></span><button class="btn sm" id="opXls" type="button">엑셀 내보내기</button><button class="btn pri sm" id="opPrint" type="button">선택 인쇄</button></div>
+    <div class="kpis" id="opKpis"></div>
+    <div class="panel" data-psec="운영병원 현황">
+      <div class="sec-head"><h2>운영병원 현황</h2><span class="sub" id="opCnt"></span></div>
+      <div class="tw"><table class="optbl"><thead><tr><th class="r">No</th><th>병원명</th><th>유형</th><th>입점일</th><th>운영기간</th><th>청구형식</th><th>EMR</th><th>근무자 (근무일)</th><th>인터넷·복합기·데스크</th><th>관리주체</th><th>병원담당</th><th>특이사항</th></tr></thead><tbody id="opBody"></tbody></table></div>
+    </div>
+    <div class="panel" data-psec="분포">
+      <div class="sec-head"><h2>분포</h2><span class="sub">지역·청구형식·병원유형별 운영 병원 수, 연도별 입점·철수</span></div>
+      <div class="dist" id="opDist"></div>
+    </div>
+    <div class="panel" data-psec="근무 배치표">
+      <div class="sec-head"><h2>근무 배치표</h2><span class="sub" id="opWkSub"></span></div>
+      <div class="tw"><table class="wk"><thead><tr><th>병원</th><th>월</th><th>화</th><th>수</th><th>목</th><th>금</th><th>토</th><th>비고</th></tr></thead><tbody id="opWk"></tbody></table></div>
+    </div>
+    <div class="panel" data-psec="병원지원·특이사항">
+      <div class="sec-head"><h2>병원지원·특이사항</h2><span class="sub">설비 교체, 병원 지원 내역, 운영 이슈</span></div>
+      <div class="tw"><table><thead><tr><th>병원</th><th>병원지원</th><th>특이사항</th></tr></thead><tbody id="opNote"></tbody></table></div>
+    </div>
+    <div class="panel" data-psec="철수 명단">
+      <div class="sec-head"><h2>철수 명단</h2><span class="sub" id="opWdCnt"></span></div>
+      <div class="tw"><table><thead><tr><th class="r">No</th><th>병원명</th><th>유형</th><th>입점일</th><th>철수일</th><th>운영기간</th><th>청구형식</th><th>철수 사유</th><th>특이사항</th></tr></thead><tbody id="opWd"></tbody></table></div>
+    </div>
+  </section>
+
   <!-- DASHBOARD -->
-  <section class="view" id="v-dashboard">
+  <section class="view" id="v-dashboard" hidden>
+    <div class="dtool"><b>영업진행 대시보드</b><span class="sub">각 칸의 ‘인쇄’ 체크로 출력할 부분을 고릅니다</span><span class="grow"></span><button class="btn sm" id="dsXls" type="button">엑셀 내보내기</button><button class="btn pri sm" id="dsPrint" type="button">선택 인쇄</button></div>
     <div class="kpis" id="kpis"></div>
-    <div class="panel">
+    <div class="panel" data-psec="영업 흐름">
       <div class="sec-head"><h2>영업 흐름</h2><span class="sub">구분이 ‘영업대상’인 병원 기준 · 칸 사이 숫자는 다음 단계로 넘어간 비율 · 누르면 목록으로 이동</span></div>
       <div class="funnel" id="funnel"></div>
       <div class="side" id="side"></div>
     </div>
+    <div class="panel" data-psec="영업 파이프라인">
+      <div class="sec-head"><h2>영업 파이프라인</h2><span class="sub">확도·유입경로·예상입점일이 입력된 영업대상 병원 · 확도 S 확정 · A 확정 높음 · B 검토중 · C 보류중 · D 낮음</span><span class="grow"></span><span class="count" id="plCnt"></span></div>
+      <div class="side" id="plSide"></div>
+      <div class="tw"><table><thead><tr><th>병원</th><th>단계</th><th>확도</th><th>유입경로</th><th>제안형태</th><th>예상입점일</th><th>최근 활동</th><th>핵심이슈</th></tr></thead><tbody id="plBody"></tbody></table></div>
+    </div>
     <div class="grid2">
-      <div class="panel">
+      <div class="panel" data-psec="할 일">
         <div class="sec-head"><h2>할 일</h2><span class="sub">다음 할 일 날짜 기준 · 지난 일 먼저</span></div>
         <div class="todo" id="todo"></div>
       </div>
-      <div class="panel">
+      <div class="panel" data-psec="놓친 병원">
         <div class="sec-head"><h2>놓친 병원</h2><span class="sub">진행 중인데 다음 할 일이 없거나 30일 넘게 연락이 없는 병원</span></div>
         <div class="todo" id="miss"></div>
       </div>
     </div>
-    <div class="panel">
+    <div class="panel" data-psec="진행 보드">
       <div class="sec-head"><h2>단계별 진행 보드</h2><span class="sub">방문예정 → 실사방문 → 방문제안 → 검토협의 → 계약 · 멈춤(보류·불가) 병원 제외</span><span class="grow"></span>
         <select class="fld" id="bdRegion" aria-label="지역 선택"></select></div>
       <div class="board" id="board"></div>
     </div>
-    <div class="panel">
+    <div class="panel" data-psec="경쟁 현황">
       <div class="sec-head"><h2>경쟁 현황</h2><span class="sub">영업대상 병원에 이미 들어가 있는 업체 · 숫자를 누르면 해당 병원 목록</span></div>
       <div class="cmp" id="cmp"></div>
       <div class="side" id="cmpSide"></div>
     </div>
-    <div class="panel">
+    <div class="panel" data-psec="지역별 진척">
       <div class="sec-head"><h2>지역별 진척</h2></div>
       <div class="tw"><table class="rg-tbl"><thead id="rgHead"></thead><tbody id="rgBody"></tbody></table></div>
     </div>
@@ -510,13 +553,18 @@ const KIV=["이브이케어","내어드림","비플러스랩","메디온시스�
 const BOV=["원수보험사","GA사","KGA에셋","한국보험금융","인카금융","글로벌금융"];
 const OBJ=["개인정보 책임","공간 부족","원무과 부담","EMR 연동","타 업체 비교","환자 이용 의문","보험사 진료 열람 우려","기존 업체 계약 중","기타"];
 const MLK=["회사소개서","제안서","소개서+제안서"];
+const BILLV=["이브이케어","레몬헬스케어","자체"];const HTYPEV=["상급종합","종합병원","전문병원","전문의원","병원","의원"];
+const DAYSV=["월~금","월,화,수","수,목,금","목,금","월,화","목,금,토","월,목","기타"];const NETV=["병원LAN","병원WIFI","KT(사설)"];const MFPV=["KR정보","한국OA","잉크토너","바로렌탈"];
+const DESKV=["제작","제공"];const MGRV=["세이브인스","이브이케어"];const INFV=["레몬헬스케어","EMR사","직접영업"];const PROPV=["홍보청구부스","청구부스CRM","레몬케어","프리원교체","제증명모바일발급"];
 const PREFIX={"서울":"SE","경기":"GG","인천":"IC","부산":"BS","대구":"DG","대전":"DJ","울산":"US","세종시":"SJ","강원":"GW","충북":"CB","충남":"CN","전북":"JB","전남광주":"JN","경북":"GB","경남":"GN","제주":"JJ"};
 const REGIONS=Object.keys(PREFIX);
 const LABEL={gb:"구분",stg:"영업단계",hold:"멈춤",holdD:"재접촉일",holdR:"멈춤 사유",pri:"우선순위",na:"다음 할 일",nd:"다음 일정",
   s24:"실손24 연동",ki:"청구 키오스크",kiV:"키오스크 업체",bo:"청구 부스",boV:"청구부스 업체",sp:"부스 공간",vp:"방문 환자",vpn:"방문환자 세부",emr:"EMR",
-  ob:"주요 반론",rq:"병원방문내용",ctD:"계약일",opD:"운영 시작일",agent:"담당 설계사",wdD:"철수일",wdR:"철수 사유"};
+  ob:"주요 반론",rq:"병원방문내용",ctD:"계약일",opD:"입점일(운영 시작일)",wdD:"철수일",wdR:"철수 사유",
+  conf:"확도",inflow:"유입경로",prop:"제안형태",regD:"등록일",eta:"예상입점일",issue:"핵심이슈",
+  htype:"병원유형",bill:"청구형식",mgr:"관리주체",s1n:"근무자1",s1d:"근무일1",s2n:"근무자2",s2d:"근무일2",net:"인터넷",mfp:"복합기",desk:"데스크",sup:"병원지원",opNote:"운영 특이사항"};
 const MAINF=Object.keys(LABEL);
-const AREAF=["rq","vpn","holdR","wdR"];
+const AREAF=["rq","vpn","holdR","wdR","opNote","sup","issue"];
 
 /* ================= base data ================= */
 const H=BASE.map((r,i)=>({ix:i,id:r[0],rg:r[1],sg:r[2],nm:r[3],ty:r[4],dept:r[5],os:r[6],ns:r[7],all:r[8],bed:r[9],or:r[10],est:r[11],addr:r[12],tel:r[13]}));
@@ -570,10 +618,10 @@ function fmtTs(ts){if(!ts)return "";const d=new Date(ts);return isNaN(d)?ts:`${y
 function syncCustom(){for(const [id,e] of Object.entries(S.E)){if(e.nb&&!HIDX.has(id)){const b=e.nb;const h={ix:1e6,id,rg:b.rg,sg:b.sg,nm:b.nm,ty:b.ty||"",dept:b.dept||"",os:+b.os||0,ns:+b.ns||0,all:+b.all||0,bed:+b.bed||0,or:+b.or||0,est:"",addr:b.addr||"",tel:b.tel||"",custom:true};H.push(h);HIDX.set(id,h)}}}
 
 /* ================= routing ================= */
-const VIEWS=["dashboard","list","report","users"];
-const curView=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"dashboard";
-function route(){const v=curView();document.body.classList.toggle("wide",v==="list");VIEWS.forEach(n=>$("#v-"+n).hidden=n!==v);document.querySelectorAll(".tabs a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));render(v)}
-function render(v){v=v||curView();if(v==="users"&&!S.isAdmin){location.hash="dashboard";return}if(v==="dashboard")renderDash();else if(v==="list")renderList();else if(v==="users")renderUsers();else renderReport()}
+const VIEWS=["ops","dashboard","list","report","users"];
+const curView=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"ops";
+function route(){const v=curView();document.body.classList.toggle("wide",v==="list"||v==="ops");VIEWS.forEach(n=>$("#v-"+n).hidden=n!==v);document.querySelectorAll(".tabs a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));render(v)}
+function render(v){v=v||curView();if(v==="users"&&!S.isAdmin){location.hash="ops";return}if(v==="ops")renderOps();else if(v==="dashboard"){renderDash();renderPipeline()}else if(v==="list")renderList();else if(v==="users")renderUsers();else renderReport()}
 function goList(f){Object.assign(S.list,{q:"",rg:"",sg:"",ty:"",gb:"",stg:"",hold:"",pri:"",cmp:"",sp:"",rec:false,limit:150},f||{});syncFilterUI();if(location.hash!=="#list")location.hash="list";else renderList();window.scrollTo(0,0)}
 function bindOpen(root){(typeof root==="string"?$(root):root).querySelectorAll("[data-id]").forEach(el=>el.onclick=ev=>{if(ev.target.closest("input"))return;openDrawer(el.dataset.id)})}
 
@@ -599,9 +647,9 @@ function renderDash(){
   $("#kpis").innerHTML=k.map((x,i)=>`<button class="kpi ${x.cls||""}" data-k="${i}"><span class="l">${x.l}</span><span class="v">${x.v.toLocaleString()}</span><span class="h">${x.h}</span></button>`).join("");
   $("#kpis").querySelectorAll("button").forEach(b=>b.onclick=()=>goList(k[+b.dataset.k].f));
   // funnel: stages 0-4 among targets, stage 5 = 당사 운영 (operating)
-  const reach=i=>i>=OPI?own:tg.filter(h=>sIdx(stg(h.id))>=i).length+(i>=1?own:0);
+  const reach=i=>tg.filter(h=>sIdx(stg(h.id))>=i).length;
   const hold=i=>tg.filter(h=>sIdx(stg(h.id))===i&&isStop(E(h.id))).length;
-  $("#funnel").innerHTML=STAGES.map((s,i)=>{const v=i<OPI?cnt[i]:own;const nx=reach(i+1),cur=reach(i);const cv=i<OPI&&cur?Math.round(nx/cur*100)+"%":"";const hd=i<OPI?hold(i):0;
+  $("#funnel").innerHTML=STAGES.map((s,i)=>{const v=i<OPI?cnt[i]:own;const nx=reach(i+1),cur=reach(i);const cv=i<OPI-1&&cur?Math.round(nx/cur*100)+"%":"";const hd=i<OPI?hold(i):0;
     return `<button class="fn" data-i="${i}"><span class="k"><i class="bg${i}"></i>${i+1}. ${SN(s)}</span><span class="v">${v.toLocaleString()}</span><span class="h">${i===OPI?"부스 운영 시작":hd?`멈춤 ${hd}곳 포함`:"&nbsp;"}</span>${cv?`<span class="cv" title="다음 단계로 넘어간 비율">→ ${cv}</span>`:""}</button>`}).join("");
   $("#funnel").querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;goList(i===OPI?{gb:"당사운영"}:{gb:"영업대상",stg:STAGES[i]})});
   const hb=tg.filter(h=>E(h.id).hold==="보류").length,hn=tg.filter(h=>E(h.id).hold==="불가").length,un=H.length-tg.length-own-wd-ex;
@@ -719,6 +767,10 @@ function drawDrawer(){const id=S.openId,h=HIDX.get(id),e=E(id),d=draft;
         <div id="sugg" class="suggest" hidden></div>
         ${F("멈춤",segH("hold",[["","진행"],["제안","제안"],["보류","보류"],["불가","불가"]],d.hold||""),"","보류·불가는 영업 흐름·진행 보드에서 빠집니다 · 재접촉일·사유는 선택 입력")}
         ${F("우선순위",segH("pri",[["A","A"],["B","B"],["C","C"]],d.pri||""),"","대상선정 때 꼭 고릅니다 · A 이번 달 · B 분기 안 · C 장기")}
+        ${F("확도",segH("conf",["S","A","B","C","D"].map(c=>[c,c]),d.conf||""),"","성사 가능성 · S 확정 · A 확정 높음 · B 검토중 · C 보류중 · D 낮음")}
+        ${F("유입경로",vendor("inflow",INFV,d.inflow))}${F("제안형태",vendor("prop",PROPV,d.prop))}
+        ${F("등록일",dateIn("regD",d.regD))}${F("예상입점일",inp("eta",d.eta,"2027-03-01 또는 ‘3월 중’"),"","날짜(2027-03-01)로 쓰면 D-day가 표시됩니다")}
+        ${F("핵심이슈",inp("issue",d.issue,"성사 조건·걸림돌"),"full")}
         ${isStop(d)?F("재접촉일 (선택)",dateIn("holdD",d.holdD)):""}${isStop(d)?F((d.hold==="불가"?"불가":"보류")+" 사유 (선택)",inp("holdR",d.holdR,"예) 기존 업체 계약 2027.3 만료")):""}
         ${F("주요 반론",sel("ob",OBJ,d.ob))}
         ${F("병원방문내용",(d._rqEdit?area("rq",d.rq,""):(d.rq?`<div class="rqlog">${esc(d.rq)}</div><button type="button" class="btn ghost sm" data-rqedit="1">기존 내용 고치기</button>`:`<div class="rqlog empty">아직 기록이 없습니다.</div>`))+`<div class="rqnew"><div class="dt">${inp("_rqD",d._rqD,"","date")}<button type="button" class="btn sm" data-today="_rqD">오늘</button></div><textarea id="fd__rqN" data-k="_rqN" placeholder="이번 방문 내용 — 저장하면 기존 내용 밑에 날짜와 함께 추가됩니다" aria-label="새 병원방문내용">${esc(d._rqN||"")}</textarea></div>`,"full","대가·수수료 관련은 [법무 검토 필요] 표기")}
@@ -751,11 +803,17 @@ function drawDrawer(){const id=S.openId,h=HIDX.get(id),e=E(id),d=draft;
         <div style="grid-column:1/-1"><button type="button" class="btn sm" id="addCt">+ 담당자 추가</button></div>
       </fieldset>
 
-      <fieldset><legend>계약·운영 정보</legend>
-        ${isOp?"":`<div class="mini" style="grid-column:1/-1">계약 단계 이후나 당사 운영·철수 병원에서 입력합니다.</div>`}
-        ${F("계약일",dateIn("ctD",d.ctD))}${F("운영 시작일 (운영전환)",dateIn("opD",d.opD),"","부스를 실제로 운영한 날")}
-        ${F("담당 설계사",inp("agent",d.agent,"부스 근무 설계사"))}${F("철수일",dateIn("wdD",d.wdD))}
-        ${F("철수 사유",inp("wdR",d.wdR,""),"full")}
+      <fieldset><legend>운영 정보</legend>
+        ${isOp?"":`<div class="mini" style="grid-column:1/-1">계약 단계 이후나 당사 운영·철수 병원에서 입력합니다. 운영병원 대시보드에 그대로 반영됩니다.</div>`}
+        ${F("병원유형",vendor("htype",HTYPEV,d.htype))}${F("청구형식",vendor("bill",BILLV,d.bill))}
+        ${F("계약일",dateIn("ctD",d.ctD))}${F("입점일 (운영 시작일)",dateIn("opD",d.opD),"","부스를 실제로 운영한 날")}
+        ${F("근무자1",inp("s1n",d.s1n,"설계사 이름"))}${F("근무일1",vendor("s1d",DAYSV,d.s1d))}
+        ${F("근무자2",inp("s2n",d.s2n,"설계사 이름"))}${F("근무일2",vendor("s2d",DAYSV,d.s2d))}
+        ${F("인터넷",vendor("net",NETV,d.net))}${F("복합기",vendor("mfp",MFPV,d.mfp))}
+        ${F("데스크",segH("desk",DESKV,d.desk||""))}${F("관리주체",vendor("mgr",MGRV,d.mgr))}
+        ${F("병원지원",inp("sup",d.sup,"예) 집기류 구매 지원, 간판공사 지원"),"full")}
+        ${F("운영 특이사항",area("opNote",d.opNote,"설비 교체 이력, 위치 이동, 연동 진행 등"),"full")}
+        ${F("철수일",dateIn("wdD",d.wdD))}${F("철수 사유",inp("wdR",d.wdR,""))}
       </fieldset>
 
       <details class="panel"><summary style="cursor:pointer;font-weight:600">변경 이력 (${logs.length})</summary><div class="hist">${logs.length?logs.map(l=>`<div><time>${esc(fmtTs(l.ts))}</time><span>${esc((l.ch||[]).map(c=>c.length<3?c[0]:`${c[0]}: ${c[1]||"없음"} → ${c[2]||"없음"}`).join(" · "))}${l.by&&S.U[l.by]?` <span class="mini">(${esc(S.U[l.by])})</span>`:""}</span></div>`).join(""):`<span class="count">${e.src?"엑셀에서 옮겨온 기록입니다.":"저장하면 변경 내용이 여기에 쌓입니다."}</span>`}</div></details>
@@ -967,8 +1025,8 @@ async function dlListPrint(){const n=filtered().length;if(n>600&&!dlListPrint.ok
 
 /* ================= excel ================= */
 function loadXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=()=>res(window.XLSX);s.onerror=()=>rej(new Error("load"));document.head.appendChild(s)})}
-const XHEAD=["지역","시군구","병원명","병원 종류","진료과목","정형외과 전문의","신경외과 전문의","전체의과 전문의","입원 병상수","수술실","설립구분","주소","전화번호","구분","영업단계","멈춤","재접촉일","멈춤 사유","우선순위","다음 할 일","다음 일정","실손24 연동","청구 키오스크","키오스크 업체","청구 부스","청구부스 업체","부스 공간","방문 환자","방문환자 세부","EMR","담당자","주요 반론","병원방문내용","계약일","운영 시작일","담당 설계사","철수일","철수 사유","방문 횟수","최근 활동일","최근 활동","최종 수정"];
-const XK=["gb","stg","hold","holdD","holdR","pri","na","nd","s24","ki","kiV","bo","boV","sp","vp","vpn","emr","ct","ob","rq","ctD","opD","agent","wdD","wdR"];
+const XHEAD=["지역","시군구","병원명","병원 종류","진료과목","정형외과 전문의","신경외과 전문의","전체의과 전문의","입원 병상수","수술실","설립구분","주소","전화번호","구분","영업단계","멈춤","재접촉일","멈춤 사유","우선순위","다음 할 일","다음 일정","실손24 연동","청구 키오스크","키오스크 업체","청구 부스","청구부스 업체","부스 공간","방문 환자","방문환자 세부","EMR","담당자","주요 반론","병원방문내용","계약일","입점일","철수일","철수 사유","확도","유입경로","제안형태","등록일","예상입점일","핵심이슈","병원유형","청구형식","관리주체","근무자1","근무일1","근무자2","근무일2","인터넷","복합기","데스크","병원지원","운영 특이사항","방문 횟수","최근 활동일","최근 활동","최종 수정"];
+const XK=["gb","stg","hold","holdD","holdR","pri","na","nd","s24","ki","kiV","bo","boV","sp","vp","vpn","emr","ct","ob","rq","ctD","opD","wdD","wdR","conf","inflow","prop","regD","eta","issue","htype","bill","mgr","s1n","s1d","s2n","s2d","net","mfp","desk","sup","opNote"];
 const rowOf=h=>{const e=E(h.id),la=lastAct(h.id);return [h.rg,h.sg,h.nm,h.ty,h.dept,h.os,h.ns,h.all,h.bed,h.or,h.est,h.addr,h.tel].concat(XK.map(k=>k==="gb"?GBL[e.gb||""]:k==="stg"?(e.gb?SN(stg(h.id)):""):k==="ct"?ctText(e):(e[k]||"")),[visits(h.id)||"",la?la.d:"",la?`${la.k} ${la.memo||""}`.trim():"",e.up?fmtTs(e.up):""])};
 const actRows=list=>[["일자","병원명","지역","시군구","활동","만난 사람","내용","결과"]].concat(list.map(a=>[a.d||"",a.h.nm,a.h.rg,a.h.sg,a.k,a.who||"",a.memo||"",a.res||""]));
 async function xlsBook(sheets,name){let X;try{X=await loadXLSX()}catch(e){toast("엑셀 도구를 불러오지 못했습니다. 네트워크를 확인하세요.");return}
@@ -982,6 +1040,132 @@ async function dlReportXls(){const R=reportData();
   await xlsBook([["요약",sum,[22,22]],["활동내역",actRows(R.pa),[11,24,8,10,8,16,50,24]],["진행중병원",[XHEAD].concat(R.prog.map(rowOf))],["다음계획",plan]],`병원영업보고서_${R.rg||"전국"}_${R.from.replace(/-/g,"")}-${R.to.replace(/-/g,"")}.xlsx`)}
 function saveFile(filename,data){try{const blob=data instanceof Blob?data:new Blob([data],{type:/\.html$/.test(filename)?"text/html;charset=utf-8":"application/octet-stream"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast("파일을 저장했습니다")}catch(e){toast("파일을 저장하지 못했습니다")}}
+
+/* ================= 운영병원 · 파이프라인 · 인쇄 ================= */
+const DAYN=["월","화","수","목","금","토"];
+function parseDays(s){s=String(s||"").replace(/\s/g,"");if(!s||s==="기타")return null;const out=new Set();
+  for(const tk of s.split(/[,·/]/)){if(!tk)continue;const m=tk.match(/^(.)~(.)$/);
+    if(m){const a=DAYN.indexOf(m[1]),b=DAYN.indexOf(m[2]);if(a<0||b<0)return null;for(let i=a;i<=b;i++)out.add(i)}
+    else{for(const ch of tk){const i=DAYN.indexOf(ch);if(i<0)return null;out.add(i)}}}
+  return out}
+function spanYM(a,b){const d1=parseD(a),d2=parseD(b||todayStr());if(!d1||!d2||d2<d1)return "";let m=(d2.getFullYear()-d1.getFullYear())*12+d2.getMonth()-d1.getMonth();if(d2.getDate()<d1.getDate())m--;if(m<0)m=0;const y=Math.floor(m/12),r=m%12;return y?`${y}년${r?" "+r+"개월":""}`:`${r}개월`}
+const monthsOf=(a,b)=>{const d1=parseD(a),d2=parseD(b||todayStr());if(!d1||!d2||d2<d1)return null;return (d2.getFullYear()-d1.getFullYear())*12+d2.getMonth()-d1.getMonth()};
+const ctFirst=e=>{const c=(e.ct||[]).find(x=>x.n||x.tel);return c?[c.n,c.role].filter(Boolean).join(" ")+(c.tel?" · "+c.tel:""):""};
+const etaHtml=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"")?`${fd(v)} ${ddHtml(v)}`:esc(v||"");
+const CONFL={S:"확정",A:"확정 높음",B:"검토중",C:"보류중",D:"낮음"};
+const confHtml=c=>c?`<span class="conf c${esc(c)}" title="${esc(CONFL[c]||"")}">${esc(c)}</span>`:"";
+const pchk=()=>`<label class="pchk"><input type="checkbox" checked> 인쇄</label>`;
+
+/* --- 운영병원 대시보드 --- */
+const OPF={q:"",rg:"",bill:""};
+function opPass(h){const e=E(h.id);if(OPF.rg&&h.rg!==OPF.rg)return false;if(OPF.bill&&(e.bill||"")!==OPF.bill)return false;
+  if(OPF.q){const q=OPF.q.toLowerCase();const hay=[h.nm,h.rg,h.sg,e.s1n,e.s2n,e.emr,e.bill,e.opNote,e.sup,ctText(e)].join(" ").toLowerCase();if(!hay.includes(q))return false}return true}
+function initOps(){const rg=$("#opRg");rg.innerHTML=`<option value="">전체 지역</option>`+REGIONS.map(r=>`<option>${r}</option>`).join("");
+  $("#opBill").innerHTML=`<option value="">청구형식 전체</option>`+BILLV.map(b=>`<option>${b}</option>`).join("");
+  $("#opQ").oninput=e=>{OPF.q=e.target.value.trim();renderOps()};rg.onchange=e=>{OPF.rg=e.target.value;renderOps()};$("#opBill").onchange=e=>{OPF.bill=e.target.value;renderOps()};
+  $("#opXls").onclick=xlsOps;$("#opPrint").onclick=()=>printView("v-ops","운영병원 현황");
+  $("#dsXls").onclick=xlsDash;$("#dsPrint").onclick=()=>printView("v-dashboard","영업진행 현황");
+  document.querySelectorAll("[data-psec]").forEach(p=>{const h=p.querySelector(".sec-head");if(h&&!h.querySelector(".pchk"))h.insertAdjacentHTML("beforeend",pchk())})}
+function renderOps(){const t=todayStr(),yr=t.slice(0,4);
+  const allOp=H.filter(h=>gbOf(h.id)==="당사운영"),allWd=H.filter(h=>gbOf(h.id)==="당사철수");
+  const op=allOp.filter(opPass).sort((a,b)=>(E(a.id).opD||"9999")<(E(b.id).opD||"9999")?-1:1);
+  const wd=allWd.filter(opPass).sort((a,b)=>(E(b.id).wdD||"0000")<(E(a.id).wdD||"0000")?-1:1);
+  const names=new Set();op.forEach(h=>{const e=E(h.id);[e.s1n,e.s2n].forEach(n=>{if(n)n.split(/[,/·]/).map(x=>x.trim()).filter(Boolean).forEach(x=>names.add(x))})});
+  const ms=op.map(h=>monthsOf(E(h.id).opD)).filter(v=>v!=null);const avg=ms.length?ms.reduce((a,b)=>a+b,0)/ms.length:0;
+  const newY=op.concat(wd).filter(h=>(E(h.id).opD||"").startsWith(yr)).length,wdY=wd.filter(h=>(E(h.id).wdD||"").startsWith(yr)).length;
+  const noStaff=op.filter(h=>!E(h.id).s1n&&!E(h.id).s2n).length;
+  const k=[{l:"운영 병원",v:op.length,h:"구분 ‘당사 운영’",cls:"own",f:{gb:"당사운영"}},{l:`${yr}년 입점`,v:newY,h:"입점일 기준"},{l:`${yr}년 철수`,v:wdY,h:"철수일 기준",cls:wdY?"warnk":""},
+    {l:"근무 설계사",v:names.size,h:"근무자1·2 이름 기준"},{l:"평균 운영기간",v:avg?`${Math.floor(avg/12)}년 ${Math.round(avg%12)}개월`:"-",h:"입점일~오늘",txt:1},{l:"근무자 미입력",v:noStaff,h:"운영 병원 중",cls:noStaff?"alert":""},{l:"철수 병원",v:wd.length,h:"철수 명단",f:{gb:"당사철수"}}];
+  $("#opKpis").innerHTML=k.map((x,i)=>`<button class="kpi ${x.cls||""}" data-k="${i}"><span class="l">${x.l}</span><span class="v">${x.txt?esc(x.v):x.v.toLocaleString()}</span><span class="h">${x.h}</span></button>`).join("");
+  $("#opKpis").querySelectorAll("button").forEach(b=>{const f=k[+b.dataset.k].f;if(f)b.onclick=()=>goList(Object.assign({rg:OPF.rg},f));else b.style.cursor="default"});
+  const fil=[OPF.rg,OPF.bill,OPF.q&&"검색: "+OPF.q].filter(Boolean).join(" · ");
+  $("#opCnt").textContent=`${op.length}곳${fil?" · "+fil:""} · 입점일 순 · 행을 누르면 병원 카드`;
+  const c=v=>esc(v||"");
+  $("#opBody").innerHTML=op.length?op.map((h,i)=>{const e=E(h.id);return `<tr data-id="${esc(h.id)}"><td class="r num">${i+1}</td><td class="nm">${c(h.nm)}<small>${c(h.rg)} ${c(h.sg)}${h.custom?" · 직접 등록":""}</small></td><td class="nw">${c(e.htype||h.ty)}</td><td class="nw mono">${fd(e.opD)}</td><td class="nw">${spanYM(e.opD)}</td><td class="nw">${c(e.bill)}</td><td class="nw">${c(e.emr)}</td>
+    <td class="nw">${e.s1n?`<b>${c(e.s1n)}</b> <span class="mini">${c(e.s1d)}</span>`:`<span class="mini warnt">미입력</span>`}${e.s2n?`<br><b>${c(e.s2n)}</b> <span class="mini">${c(e.s2d)}</span>`:""}</td>
+    <td class="nw">${[e.net,e.mfp,e.desk].map(c).join(" · ").replace(/^( · )+|( · )+$/g,"")}</td><td class="nw">${c(e.mgr)}</td><td class="note">${c(ctFirst(e))}</td><td class="note">${c(e.opNote)}</td></tr>`}).join(""):`<tr><td colspan="12" class="empty">조건에 맞는 운영 병원이 없습니다.</td></tr>`;
+  bindOpen("#opBody");
+  // 분포
+  const bar=(rows,max)=>rows.map(([l,a,b])=>`<tr><td>${esc(l)}</td><td class="r num">${a}</td>${b!==undefined?`<td class="r num muted">${b}</td>`:""}<td class="barc"><i style="width:${max?Math.round(a/max*100):0}%"></i></td></tr>`).join("");
+  const rgRows=REGIONS.map(r=>[r,op.filter(h=>h.rg===r).length,wd.filter(h=>h.rg===r).length]).filter(x=>x[1]||x[2]);
+  const cnt=(arr,key,fb)=>{const m={};arr.forEach(h=>{const v=(key(h)||fb);m[v]=(m[v]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+  const bl=cnt(op,h=>E(h.id).bill,"미입력"),ty=cnt(op,h=>E(h.id).htype||h.ty,"미입력");
+  const years={};op.concat(wd).forEach(h=>{const y=(E(h.id).opD||"").slice(0,4);if(y){years[y]=years[y]||[0,0];years[y][0]++}});wd.forEach(h=>{const y=(E(h.id).wdD||"").slice(0,4);if(y){years[y]=years[y]||[0,0];years[y][1]++}});
+  const yk=Object.keys(years).sort();
+  const mx=a=>Math.max(1,...a.map(x=>x[1]));
+  $("#opDist").innerHTML=`<div class="tw"><table class="mini-t"><thead><tr><th>지역</th><th class="r">운영</th><th class="r">철수</th><th></th></tr></thead><tbody>${bar(rgRows,mx(rgRows))||`<tr><td colspan="4" class="empty">없음</td></tr>`}</tbody></table></div>
+    <div class="tw"><table class="mini-t"><thead><tr><th>청구형식</th><th class="r">운영</th><th></th></tr></thead><tbody>${bar(bl.map(([a,b])=>[a,b]),mx(bl))||`<tr><td colspan="3" class="empty">없음</td></tr>`}</tbody></table></div>
+    <div class="tw"><table class="mini-t"><thead><tr><th>병원유형</th><th class="r">운영</th><th></th></tr></thead><tbody>${bar(ty.map(([a,b])=>[a,b]),mx(ty))||`<tr><td colspan="3" class="empty">없음</td></tr>`}</tbody></table></div>
+    <div class="tw"><table class="mini-t"><thead><tr><th>연도</th><th class="r">입점</th><th class="r">철수</th><th></th></tr></thead><tbody>${yk.length?bar(yk.map(y=>[y,years[y][0],years[y][1]]),Math.max(1,...yk.map(y=>years[y][0]))):`<tr><td colspan="4" class="empty">입점일 미입력</td></tr>`}</tbody></table></div>`;
+  // 근무 배치표
+  let gaps=0;
+  $("#opWk").innerHTML=op.length?op.map(h=>{const e=E(h.id),d1=parseDays(e.s1d),d2=parseDays(e.s2d);const unk=(e.s1n&&!d1)||(e.s2n&&!d2);
+    const cells=DAYN.map((dn,i)=>{const n=[];if(e.s1n&&d1&&d1.has(i))n.push(e.s1n);if(e.s2n&&d2&&d2.has(i))n.push(e.s2n);const gap=!n.length&&i<5&&!unk;if(gap)gaps++;return `<td class="${gap?"gap":""}${i===5?" sat":""}">${n.map(esc).join("<br>")||(gap?"공백":"")}</td>`}).join("");
+    return `<tr data-id="${esc(h.id)}"><td class="nm">${esc(h.nm)}<small>${esc(h.rg)} ${esc(h.sg)}</small></td>${cells}<td class="note">${unk?"요일 확인 필요 ("+esc([e.s1d,e.s2d].filter(Boolean).join(" / ")||"미입력")+")":""}</td></tr>`}).join(""):`<tr><td colspan="8" class="empty">없음</td></tr>`;
+  $("#opWkSub").textContent=`월~금 중 근무자가 없는 칸 ${gaps}개 · ‘기타’나 비어 있는 근무일은 요일 확인 필요로 표시`;
+  bindOpen("#opWk");
+  // 지원·특이사항
+  const nt=op.filter(h=>{const e=E(h.id);return e.sup||e.opNote});
+  $("#opNote").innerHTML=nt.length?nt.map(h=>{const e=E(h.id);return `<tr data-id="${esc(h.id)}"><td class="nm">${esc(h.nm)}<small>${esc(h.rg)} ${esc(h.sg)}</small></td><td class="note">${c(e.sup)}</td><td class="note">${c(e.opNote)}</td></tr>`}).join(""):`<tr><td colspan="3" class="empty">기록 없음</td></tr>`;
+  bindOpen("#opNote");
+  // 철수 명단
+  $("#opWdCnt").textContent=`${wd.length}곳 · 철수일 최근 순`;
+  $("#opWd").innerHTML=wd.length?wd.map((h,i)=>{const e=E(h.id);return `<tr data-id="${esc(h.id)}"><td class="r num">${i+1}</td><td class="nm">${c(h.nm)}<small>${c(h.rg)} ${c(h.sg)}</small></td><td class="nw">${c(e.htype||h.ty)}</td><td class="nw mono">${fd(e.opD)}</td><td class="nw mono">${fd(e.wdD)}</td><td class="nw">${e.opD&&e.wdD?spanYM(e.opD,e.wdD):""}</td><td class="nw">${c(e.bill)}</td><td class="note">${c(e.wdR)}</td><td class="note">${c(e.opNote)}</td></tr>`}).join(""):`<tr><td colspan="9" class="empty">없음</td></tr>`;
+  bindOpen("#opWd")}
+
+/* --- 영업 파이프라인 (영업진행 대시보드) --- */
+const PLF={conf:"",inflow:""};
+function plRows(){return H.filter(h=>{if(!isTarget(h.id))return false;const e=E(h.id);return e.conf||e.inflow||e.eta||e.prop||e.issue})}
+function renderPipeline(){const all=plRows();const ord={S:0,A:1,B:2,C:3,D:4};
+  const rows=all.filter(h=>{const e=E(h.id);return (!PLF.conf||(e.conf||"-")===PLF.conf)&&(!PLF.inflow||(e.inflow||"-")===PLF.inflow)})
+    .sort((a,b)=>{const x=E(a.id),y=E(b.id);const o=(ord[x.conf]??9)-(ord[y.conf]??9);if(o)return o;return (x.eta||"~")<(y.eta||"~")?-1:1});
+  const cc=(key,list)=>list.map(v=>[v,all.filter(h=>(E(h.id)[key]||"-")===v).length]);
+  const cf=cc("conf",["S","A","B","C","D","-"]),inf=[...new Set(all.map(h=>E(h.id).inflow||"-"))];const ic=cc("inflow",inf);
+  $("#plSide").innerHTML=`<span class="mini">확도</span>`+cf.filter(x=>x[1]||x[0]!=="-").map(([v,n])=>`<button data-pc="${v}" aria-pressed="${PLF.conf===v}">${v==="-"?"미입력":v+" "+CONFL[v]} <b>${n}</b></button>`).join("")
+    +`<span class="mini" style="margin-left:10px">유입경로</span>`+ic.map(([v,n])=>`<button data-pi="${esc(v)}" aria-pressed="${PLF.inflow===v}">${v==="-"?"미입력":esc(v)} <b>${n}</b></button>`).join("");
+  $("#plSide").querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.pc!==undefined)PLF.conf=PLF.conf===b.dataset.pc?"":b.dataset.pc;else PLF.inflow=PLF.inflow===b.dataset.pi?"":b.dataset.pi;renderPipeline()});
+  $("#plCnt").textContent=`${rows.length}곳${PLF.conf||PLF.inflow?" (필터 적용 · 버튼을 다시 누르면 해제)":""}`;
+  const c=v=>esc(v||"");
+  $("#plBody").innerHTML=rows.length?rows.map(h=>{const e=E(h.id),la=lastAct(h.id);return `<tr data-id="${esc(h.id)}"><td class="nm">${c(h.nm)}<small>${c(h.rg)} ${c(h.sg)}</small></td><td class="nw">${pill(stg(h.id))} ${holdTag(e)}</td><td class="c">${confHtml(e.conf)}</td><td class="nw">${c(e.inflow)}</td><td class="nw">${c(e.prop)}</td><td class="nw">${etaHtml(e.eta)}</td><td class="nw">${la?`<span class="mono">${la.d?md(la.d):"미상"}</span> ${c(la.k)}`:""}</td><td class="note">${c(e.issue)}</td></tr>`}).join(""):`<tr><td colspan="8" class="empty">확도·유입경로·예상입점일이 입력된 영업대상 병원이 없습니다.</td></tr>`;
+  bindOpen("#plBody")}
+
+/* --- 선택 인쇄 --- */
+function allCss(){let css="";for(const sh of document.styleSheets){try{for(const r of sh.cssRules)css+=r.cssText+"\n"}catch(e){}}return css}
+function printView(viewId,title){const v=$("#"+viewId);const parts=[];
+  const k=v.querySelector(".kpis");if(k)parts.push(`<div class="kpis">${k.innerHTML}</div>`);
+  v.querySelectorAll("[data-psec]").forEach(p=>{const cb=p.querySelector(".pchk input");if(cb&&!cb.checked)return;const cl=p.cloneNode(true);cl.querySelectorAll(".pchk,select,.noprint").forEach(x=>x.remove());parts.push(cl.outerHTML)});
+  if(parts.length<=(k?1:0)){toast("인쇄할 항목을 하나 이상 체크하세요");return}
+  const html=`<!doctype html><html lang="ko" data-theme="light"><head><meta charset="utf-8"><title>${esc(title)} ${todayStr()}</title><style>${allCss()}
+body{background:#fff;margin:0;padding:0}.pwrap{display:flex;flex-direction:column;gap:12px}.panel{break-inside:auto;border-color:#cfd6d8}tr,.card,.kpi{break-inside:avoid}
+.tw{overflow:visible;border-color:#cfd6d8}th{position:static}.ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #13242b;padding-bottom:6px;margin-bottom:4px}
+.ph h1{font-size:18px;margin:0}.ph span{font-size:11.5px;color:#5a6c73}table{font-size:11px}th,td{padding:4px 5px}.optbl td,table.wk td{font-size:10px}.nw{white-space:normal}td.nm{min-width:110px}td.note{min-width:110px;max-width:none}.mono{font-size:10px}.rqbox{max-height:none;overflow:visible}
+@page{size:A4 landscape;margin:9mm}</style></head><body><div class="pwrap"><div class="ph"><h1>${esc(title)}</h1><span>출력일 ${fd(todayStr())} · KGA에셋 세이브인스 · 내부용</span></div>${parts.join("")}</div></body></html>`;
+  const f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.style.cssText="position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0";document.body.appendChild(f);
+  const d=f.contentDocument;d.open();d.write(html);d.close();
+  setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){saveFile(`${title}_${todayStr().replace(/-/g,"")}.html`,html)}setTimeout(()=>f.remove(),60000)},500)}
+
+/* --- 엑셀 --- */
+const opRowX=(h,i,st)=>{const e=E(h.id),c=(e.ct||[]).find(x=>x.n||x.tel)||{};return [i+1,st,h.nm,h.rg,h.sg,e.htype||h.ty,e.opD||"",spanYM(e.opD,st==="철수"?e.wdD:""),e.bill||"",e.emr||"",e.s1n||"",e.s1d||"",e.s2n||"",e.s2d||"",e.net||"",e.mfp||"",e.desk||"",e.opNote||"",e.sup||"",e.mgr||"",[c.n,c.role].filter(Boolean).join(" "),c.tel||""]};
+async function xlsOps(){const op=H.filter(h=>gbOf(h.id)==="당사운영"&&opPass(h)).sort((a,b)=>(E(a.id).opD||"9999")<(E(b.id).opD||"9999")?-1:1);
+  const wd=H.filter(h=>gbOf(h.id)==="당사철수"&&opPass(h)).sort((a,b)=>(E(b.id).wdD||"0000")<(E(a.id).wdD||"0000")?-1:1);
+  const head=["No.","상태","병원명","시/도","시/군/구","병원유형","입점일","운영기간","청구형식","EMR","근무자1","근무일1","근무자2","근무일2","인터넷","복합기","데스크","특이사항","병원지원","관리주체","병원담당","연락처"];
+  const wdh=["No.","병원명","시/도","시/군/구","병원유형","입점일","철수일","운영기간","청구형식","철수 사유","특이사항"];
+  const wk=[["병원명","시/도","시/군/구"].concat(DAYN,["비고"])].concat(op.map(h=>{const e=E(h.id),d1=parseDays(e.s1d),d2=parseDays(e.s2d);return [h.nm,h.rg,h.sg].concat(DAYN.map((x,i)=>[e.s1n&&d1&&d1.has(i)?e.s1n:"",e.s2n&&d2&&d2.has(i)?e.s2n:""].filter(Boolean).join(", ")),[(e.s1n&&!d1)||(e.s2n&&!d2)?"요일 확인 필요":""])}));
+  const yr=todayStr().slice(0,4);const sum=[["기준일",todayStr()],["조건",[OPF.rg,OPF.bill,OPF.q].filter(Boolean).join(" · ")||"전체"],[],["운영 병원",op.length],["철수 병원",wd.length],[`${yr}년 입점`,op.concat(wd).filter(h=>(E(h.id).opD||"").startsWith(yr)).length],[`${yr}년 철수`,wd.filter(h=>(E(h.id).wdD||"").startsWith(yr)).length],[],["지역","운영","철수"]].concat(REGIONS.map(r=>[r,op.filter(h=>h.rg===r).length,wd.filter(h=>h.rg===r).length]).filter(x=>x[1]||x[2]));
+  sum.push([],["청구형식","운영"]);const bm={};op.forEach(h=>{const v=E(h.id).bill||"미입력";bm[v]=(bm[v]||0)+1});Object.entries(bm).forEach(x=>sum.push(x));
+  await xlsBook([["요약",sum,[16,10,10]],["운영병원현황",[head].concat(op.map((h,i)=>opRowX(h,i,"운영"))),[5,6,22,6,10,9,11,10,11,12,8,10,8,10,10,9,6,36,28,10,16,14]],
+    ["철수명단",[wdh].concat(wd.map((h,i)=>{const e=E(h.id);return [i+1,h.nm,h.rg,h.sg,e.htype||h.ty,e.opD||"",e.wdD||"",e.opD&&e.wdD?spanYM(e.opD,e.wdD):"",e.bill||"",e.wdR||"",e.opNote||""]})),[5,22,6,10,9,11,11,10,11,24,30]],
+    ["근무배치표",wk,[22,6,10,8,8,8,8,8,8,16]]],`운영병원현황_${todayStr().replace(/-/g,"")}.xlsx`)}
+async function xlsDash(){const tg=H.filter(h=>isTarget(h.id));const t=todayStr();
+  const sum=[["기준일",t],[],["구분","병원 수"],["영업대상",tg.length],["진행 중 (실사방문~계약)",tg.filter(h=>isLive(h.id)).length],["당사 운영",H.filter(h=>gbOf(h.id)==="당사운영").length],["당사 철수",H.filter(h=>gbOf(h.id)==="당사철수").length],[],["영업단계","병원 수","보류","불가"]]
+    .concat(STAGES.slice(0,OPI).map((s,i)=>[SN(s),tg.filter(h=>sIdx(stg(h.id))===i).length,tg.filter(h=>sIdx(stg(h.id))===i&&E(h.id).hold==="보류").length,tg.filter(h=>sIdx(stg(h.id))===i&&E(h.id).hold==="불가").length]),
+      [[],["확도","병원 수"]],["S","A","B","C","D"].map(c=>[c+" "+CONFL[c],tg.filter(h=>E(h.id).conf===c).length]));
+  const ph=["병원명","시/도","시/군/구","영업단계","멈춤","우선순위","확도","유입경로","제안형태","등록일","예상입점일","핵심이슈","다음 할 일","다음 일정","최근 활동일","최근 활동","병원방문내용"];
+  const pr=h=>{const e=E(h.id),la=lastAct(h.id);return [h.nm,h.rg,h.sg,SN(stg(h.id)),e.hold||"",e.pri||"",e.conf||"",e.inflow||"",e.prop||"",e.regD||"",e.eta||"",e.issue||"",e.na||"",e.nd||"",la?la.d||"":"",la?`${la.k} ${la.memo||""}`.trim():"",e.rq||""]};
+  const ord={S:0,A:1,B:2,C:3,D:4};const tgs=tg.slice().sort((a,b)=>sIdx(stg(b.id))-sIdx(stg(a.id))||((ord[E(a.id).conf]??9)-(ord[E(b.id).conf]??9)));
+  const todo=tg.filter(h=>E(h.id).nd&&E(h.id).hold!=="불가"&&E(h.id).nd<=addDays(t,14)).sort(byNext);
+  const miss=tg.filter(h=>isMiss(h.id));
+  await xlsBook([["요약",sum,[24,10,8,8]],["영업대상전체",[ph].concat(tgs.map(pr)),[22,6,10,9,6,6,6,12,12,11,11,30,24,11,11,30,40]],["할일(14일)",[ph].concat(todo.map(pr))],["놓친병원",[ph].concat(miss.map(pr))]],`영업진행현황_${t.replace(/-/g,"")}.xlsx`)}
 
 /* ================= Supabase 연결 ================= */
 const SB_URL="https://lonmqfqmeifzemrhqbjn.supabase.co";
@@ -1099,7 +1283,7 @@ function renderUsers(){if(!S.isAdmin)return;const me=S.me&&S.me.id;
 
 /* ================= 시작 ================= */
 async function boot(){
-  initFilters();syncFilterUI();initReport();initBulk();
+  initFilters();syncFilterUI();initReport();initBulk();initOps();
   window.addEventListener("hashchange",()=>{if(S.me)route()});
   $("#addHosp").onclick=openAdd;$("#xlsAll").onclick=xlsAll;$("#prList").onclick=dlListPrint;
   if(!window.supabase){document.body.insertAdjacentHTML("afterbegin",'<div class="notice" style="margin:16px">접속 도구를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.</div>');return}
