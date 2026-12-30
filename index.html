@@ -442,7 +442,8 @@ table.wk td{text-align:center;font-size:12.5px;white-space:nowrap}table.wk td.nm
       <div class="filters">
         <input type="search" class="fld" id="q" placeholder="병원명·주소·전화·담당자·업체 검색" aria-label="검색">
         <select class="fld" id="fRg" aria-label="지역"></select>
-        <select class="fld" id="fSg" aria-label="시군구"></select>
+        <select class="fld" id="fSi" aria-label="시"></select>
+        <select class="fld" id="fSg" aria-label="군구"></select>
         <select class="fld" id="fTy" aria-label="병원 종류"><option value="">종류 전체</option><option>종합병원</option><option>병원</option><option>의원</option></select>
         <select class="fld" id="fGb" aria-label="구분"></select>
         <select class="fld" id="fStg" aria-label="영업단계"></select>
@@ -572,7 +573,7 @@ const HIDX=new Map(H.map(h=>[h.id,h]));
 
 /* ================= state ================= */
 const S={me:null,isAdmin:false,U:{},E:{},A:new Map(),logs:[],db:null,dl:null,ready:false,canWrite:true,sel:new Set(),vis:[],openId:null,
-  list:{q:"",rg:"",sg:"",ty:"",gb:"",stg:"",hold:"",pri:"",cmp:"",sp:"",rec:false,sort:"id",dir:1,limit:150}};
+  list:{q:"",rg:"",si:"",sg:"",ty:"",gb:"",stg:"",hold:"",pri:"",cmp:"",sp:"",rec:false,sort:"id",dir:1,limit:150}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -622,7 +623,7 @@ const VIEWS=["ops","dashboard","list","report","users"];
 const curView=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"ops";
 function route(){const v=curView();document.body.classList.toggle("wide",v==="list"||v==="ops");VIEWS.forEach(n=>$("#v-"+n).hidden=n!==v);document.querySelectorAll(".tabs a").forEach(a=>a.setAttribute("aria-current",a.dataset.v===v?"page":"false"));render(v)}
 function render(v){v=v||curView();if(v==="users"&&!S.isAdmin){location.hash="ops";return}if(v==="ops")renderOps();else if(v==="dashboard"){renderDash();renderPipeline()}else if(v==="list")renderList();else if(v==="users")renderUsers();else renderReport()}
-function goList(f){Object.assign(S.list,{q:"",rg:"",sg:"",ty:"",gb:"",stg:"",hold:"",pri:"",cmp:"",sp:"",rec:false,limit:150},f||{});syncFilterUI();if(location.hash!=="#list")location.hash="list";else renderList();window.scrollTo(0,0)}
+function goList(f){Object.assign(S.list,{q:"",rg:"",si:"",sg:"",ty:"",gb:"",stg:"",hold:"",pri:"",cmp:"",sp:"",rec:false,limit:150},f||{});syncFilterUI();if(location.hash!=="#list")location.hash="list";else renderList();window.scrollTo(0,0)}
 function bindOpen(root){(typeof root==="string"?$(root):root).querySelectorAll("[data-id]").forEach(el=>el.onclick=ev=>{if(ev.target.closest("input"))return;openDrawer(el.dataset.id)})}
 
 /* ================= dashboard ================= */
@@ -693,19 +694,33 @@ function initFilters(){
   $("#fGb").innerHTML=`<option value="">구분 전체</option>`+GB.map(g=>`<option value="${g}">${GBL[g]}</option>`).join("")+`<option value="-">미분류</option>`;
   $("#fStg").innerHTML=`<option value="">단계 전체</option>`+STAGES.map(s=>`<option value="${s}">${SN(s)}</option>`).join("");
   $("#fSp").innerHTML=SPF.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join("");
-  const bind=(id,k,ev)=>$(id).addEventListener(ev||"change",e=>{S.list[k]=e.target.type==="checkbox"?e.target.checked:e.target.value;if(k==="rg")S.list.sg="";S.list.limit=150;syncFilterUI();renderList()});
-  bind("#q","q","input");bind("#fRg","rg");bind("#fSg","sg");bind("#fTy","ty");bind("#fGb","gb");bind("#fStg","stg");bind("#fHold","hold");bind("#fPri","pri");bind("#fCmp","cmp");bind("#fSp","sp");bind("#fRec","rec");
+  const bind=(id,k,ev)=>$(id).addEventListener(ev||"change",e=>{S.list[k]=e.target.type==="checkbox"?e.target.checked:e.target.value;if(k==="rg"){S.list.si="";S.list.sg=""}if(k==="si")S.list.sg="";S.list.limit=150;syncFilterUI();renderList()});
+  bind("#q","q","input");bind("#fRg","rg");bind("#fSi","si");bind("#fSg","sg");bind("#fTy","ty");bind("#fGb","gb");bind("#fStg","stg");bind("#fHold","hold");bind("#fPri","pri");bind("#fCmp","cmp");bind("#fSp","sp");bind("#fRec","rec");
   $("#resetF").onclick=()=>goList({});
   $("#more").onclick=()=>{S.list.limit+=300;renderList()};
   document.querySelectorAll("th button[data-sort]").forEach(b=>b.onclick=()=>{const k=b.dataset.sort;if(S.list.sort===k)S.list.dir*=-1;else{S.list.sort=k;S.list.dir=["bed","or","doc","stg","la"].includes(k)?-1:1}renderList()});
 }
+const METRO=["인천","부산","대구","대전","울산","광주"];
+function siGu(h){if(h._si!==undefined)return;const sg=String(h.sg||"").trim(),rg=h.rg;let si=sg,gu="";
+  const mc=rg==="전남광주"?"광주":METRO.includes(rg)?rg:"";
+  if(rg==="서울"){si="서울";gu=sg}
+  else if(sg==="부산진구"){si="부산";gu=sg}
+  else if(mc&&sg.startsWith(mc)&&sg.length>mc.length+1){si=mc;gu=sg.slice(mc.length)}
+  else if(mc&&(sg===mc||sg===mc+"시")){si=mc}
+  else if(/[시군]$/.test(sg)){si=sg}
+  else if(/구$/.test(sg)){if(sg.length>=4){si=sg.slice(0,2)+"시";gu=sg.slice(2)}else{si=mc||rg;gu=sg}}
+  h._si=si;h._gu=gu}
 function syncFilterUI(){const L=S.list;$("#q").value=L.q;$("#fRg").value=L.rg;
-  const sgs=[...new Set(H.filter(h=>!L.rg||h.rg===L.rg).map(h=>h.sg))].sort();
-  $("#fSg").innerHTML=`<option value="">시군구 전체</option>`+sgs.map(s=>`<option>${esc(s)}</option>`).join("");$("#fSg").value=L.sg;
+  const inRg=H.filter(h=>!L.rg||h.rg===L.rg);inRg.forEach(siGu);
+  const sis=[...new Set(inRg.map(h=>h._si).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ko"));
+  if(L.rg&&sis.length===1&&!L.si)L.si=sis[0];
+  $("#fSi").innerHTML=`<option value="">시 전체</option>`+sis.map(x=>`<option>${esc(x)}</option>`).join("");$("#fSi").value=L.si;$("#fSi").disabled=!L.rg;
+  const gus=L.si?[...new Set(inRg.filter(h=>h._si===L.si).map(h=>h._gu).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ko")):[];
+  $("#fSg").innerHTML=`<option value="">${L.si&&!gus.length?"군구 없음":"군구 전체"}</option>`+gus.map(x=>`<option>${esc(x)}</option>`).join("");$("#fSg").value=L.sg;$("#fSg").disabled=!gus.length;
   $("#fTy").value=L.ty;$("#fGb").value=L.gb;$("#fStg").value=L.stg;$("#fHold").value=L.hold;$("#fPri").value=L.pri;$("#fCmp").value=L.cmp;$("#fSp").value=L.sp;$("#fRec").checked=L.rec}
 function filtered(){const L=S.list,q=L.q.trim().toLowerCase(),t=todayStr(),we=weekEnd();
   return H.filter(h=>{const e=E(h.id),g=gbOf(h.id);
-    if(L.rg&&h.rg!==L.rg)return false;if(L.sg&&h.sg!==L.sg)return false;if(L.ty&&h.ty!==L.ty)return false;
+    if(L.rg&&h.rg!==L.rg)return false;if(L.si||L.sg){siGu(h);if(L.si&&h._si!==L.si)return false;if(L.sg&&h._gu!==L.sg)return false}if(L.ty&&h.ty!==L.ty)return false;
     if(L.gb&&(L.gb==="-"?g!=="":g!==L.gb))return false;
     if(L.stg&&(stg(h.id)!==L.stg||!g))return false;
     if(L.hold&&(L.hold==="-"?!!e.hold:e.hold!==L.hold))return false;
@@ -908,7 +923,7 @@ function openAdd(eid){const eb=eid&&S.E[eid]&&S.E[eid].nb||null;const ev=k=>eb&&
     const rg=g("rg"),os=+g("os")||0,ns=+g("ns")||0;let all=+g("all")||0;if(all&&all<os+ns){$("#adMsg").textContent="전체 의과전문의는 정형+신경 전문의 수보다 작을 수 없습니다.";return}
     const nb={rg,sg:g("sg"),nm:g("nm"),ty:g("ty"),dept:g("dept"),bed:+g("bed")||0,or:+g("or")||0,os,ns,all,addr:g("addr"),tel:g("tel")};
     if(eb){const doc={...S.E[eid],nb,up:new Date().toISOString()};
-      try{await S.db.doc("hosp/"+eid).set(doc);S.E[eid]=doc;const h=HIDX.get(eid);if(h)Object.assign(h,{rg,sg:nb.sg,nm:nb.nm,ty:nb.ty,dept:nb.dept,os,ns,all,bed:nb.bed,or:nb.or,addr:nb.addr,tel:nb.tel});
+      try{await S.db.doc("hosp/"+eid).set(doc);S.E[eid]=doc;const h=HIDX.get(eid);if(h)Object.assign(h,{_si:undefined,rg,sg:nb.sg,nm:nb.nm,ty:nb.ty,dept:nb.dept,os,ns,all,bed:nb.bed,or:nb.or,addr:nb.addr,tel:nb.tel});
         try{await S.db.collection("logs").add({hid:eid,nm:nb.nm,rg,ts:doc.up,ch:[["기본정보 수정"]]})}catch(e){}
         closeDrawer();toast(`${nb.nm} 기본정보 저장`);openDrawer(eid);render()}catch(e){$("#adMsg").textContent="저장하지 못했습니다. 잠시 후 다시 시도하세요."}return}
     const p=PREFIX[rg];let n=9001;while(HIDX.has(p+"-"+n))n++;const id=p+"-"+n;
@@ -1008,7 +1023,7 @@ async function dlReport(){const R=reportData();const name=`병원영업보고서
 /* ================= list print ================= */
 function listPrintHtml(){const L=S.list;const key={nm:h=>h.nm,bed:h=>h.bed,or:h=>h.or,doc:h=>h.all,stg:h=>(gbOf(h.id)==="당사운영"?7:gbOf(h.id)?sIdx(stg(h.id)):-1)*1000+h.bed/1000,pri:h=>E(h.id).pri||"Z",la:h=>(lastAct(h.id)||{}).d||"0000"}[L.sort]||(h=>h.custom?1e6:h.ix);
   const rows=filtered().sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*(key===undefined?1:L.dir)});
-  const f=[];if(L.rg)f.push(L.rg+(L.sg?" "+L.sg:""));if(L.ty)f.push(L.ty);if(L.gb)f.push(L.gb==="-"?"미분류":GBL[L.gb]);if(L.stg)f.push(SN(L.stg));if(L.hold)f.push(L.hold==="-"?"진행":L.hold);if(L.pri)f.push("우선 "+L.pri);if(L.cmp)f.push($("#fCmp").selectedOptions[0].textContent);if(L.sp)f.push($("#fSp").selectedOptions[0].textContent);if(L.rec)f.push("기록 있는 병원");if(L.q)f.push("검색: "+L.q);
+  const f=[];if(L.rg)f.push([L.rg,L.si,L.sg].filter(Boolean).join(" "));if(L.ty)f.push(L.ty);if(L.gb)f.push(L.gb==="-"?"미분류":GBL[L.gb]);if(L.stg)f.push(SN(L.stg));if(L.hold)f.push(L.hold==="-"?"진행":L.hold);if(L.pri)f.push("우선 "+L.pri);if(L.cmp)f.push($("#fCmp").selectedOptions[0].textContent);if(L.sp)f.push($("#fSp").selectedOptions[0].textContent);if(L.rec)f.push("기록 있는 병원");if(L.q)f.push("검색: "+L.q);
   const c=s=>esc(s||"");
   const body=rows.map(h=>{const e=E(h.id),g=gbOf(h.id),la=lastAct(h.id);return `<tr><td><b>${c(h.nm)}</b><br><span class="s">${c(h.rg+" "+h.sg)}</span></td><td>${c(h.ty)}</td><td class="ad">${c(h.addr)}</td><td class="r">${h.bed}</td><td class="r">${h.or}</td><td class="r">${h.all}<br><span class="s">정형${h.os}·신경${h.ns}</span></td><td class="nw">${c(GBL[g])}</td><td class="nw">${g==="영업대상"?c(SN(stg(h.id)))+(e.hold?" ("+c(e.hold)+")":""):""}</td><td class="c">${c(e.pri)}</td><td>${[e.bo==="O"||e.boV?"부스 "+(e.boV||"미상"):"",e.ki==="O"||e.kiV?"키오스크 "+(e.kiV||"미상"):""].filter(Boolean).map(c).join("<br>")}</td><td class="nw">${la?c((la.d?fd(la.d).slice(5):"미상")+" "+la.k):""}</td><td class="rq">${c(e.rq)}</td></tr>`}).join("");
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>병원 목록 ${todayStr()}</title>
